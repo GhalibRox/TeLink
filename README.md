@@ -27,6 +27,11 @@ It does the same job as pvvx's [TelinkMiFlasher](https://pvvx.github.io/ATC_MiTh
 - **Configure custom firmware.** Settings include display options (°C/°F, comfort smiley, 12 h clock, weekday, DD/MM), advertising format and interval, encryption, TX power, BLE 5 long range, measurement interval, history averaging and setting the clock.
 - **Activity log.** It shows every GATT exchange, and you can send raw hex commands to the device.
 
+<p align="center">
+  <img src="assets/screenshot-settings.png" width="80%" alt="Device settings with a live preview of the display">
+  <br><sub>Device settings: the preview mirrors the real display. Here "Main screen shows: Time" puts the clock on the big digits.</sub>
+</p>
+
 ## Supported devices
 
 The app identifies devices by the hardware ID that pvvx's firmware reports, and offers whatever pvvx publishes for that hardware. That includes:

@@ -20,7 +20,7 @@ const flow = `(async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));const u=as
 document.documentElement.dataset.theme='dark';$('btnConnect').click();await u(()=>$('step2').dataset.status==='active');STOP1
 $('btnActivate').click();await w(400);$('modalOk').click();await u(()=>document.querySelector('#fwTiles .tile'));await w(900);STOP2
 document.querySelector('#fwTiles .tile').click();await u(()=>$('step4').dataset.status==='active');$('btnFlash').click();await w(4200);STOP3
-await u(()=>!$('flashResult').hidden);await w(2500);$('flashResult').querySelector('button').click();await u(()=>!$('settingsCard').hidden&&$('step3').dataset.status==='active');await w(1500);$('settingsCard').scrollIntoView({block:'start'});window.scrollBy(0,-20);})()`;
+await u(()=>!$('flashResult').hidden);await w(2500);$('flashResult').querySelector('button').click();await u(()=>!$('settingsCard').hidden&&$('step3').dataset.status==='active');await w(1500);const ms=[...document.querySelectorAll('#cfgForm .cfg-item')].find(e=>/Main screen/.test(e.textContent)).querySelector('select');ms.value='0';ms.dispatchEvent(new Event('change',{bubbles:true}));await w(600);$('settingsCard').scrollIntoView({block:'start'});window.scrollBy(0,-20);})()`;
 const upTo = n => flow.split('STOP' + n)[0].replace(/STOP\d/g, '') + (n < 4 ? '})()' : '');
 app.on('window-all-closed', () => {});
 app.whenReady().then(async () => {

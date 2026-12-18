@@ -9,7 +9,7 @@ let chooser = null; // callback of the pending select-bluetooth-device request
 function createWindow() {
 	win = new BrowserWindow({
 		width: 1240, height: 860, minWidth: 380, minHeight: 560,
-		backgroundColor: '#090b10', title: 'ThermoFlash', autoHideMenuBar: true,
+		backgroundColor: '#0c0d10', title: 'ThermoFlash', autoHideMenuBar: true,
 		icon: path.join(__dirname, '..', 'assets', 'icon.png'),
 		webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true },
 	});
@@ -27,11 +27,21 @@ function createWindow() {
 	const external = url => { if (/^https:\/\//i.test(url)) shell.openExternal(url); };
 	win.webContents.setWindowOpenHandler(({ url }) => { external(url); return { action: 'deny' }; });
 	win.webContents.on('will-navigate', (e, url) => { if (!url.startsWith('file://')) { e.preventDefault(); external(url); } });
+	// Closing the window ends the app: drop any Bluetooth scan still waiting for a choice.
+	win.on('close', () => { if (chooser) { const cb = chooser; chooser = null; try { cb(''); } catch (e) { } } });
 	win.on('closed', () => { win = null; });
 }
 
 ipcMain.on('bt-select', (e, id) => { if (chooser) { const cb = chooser; chooser = null; cb(typeof id === 'string' ? id : ''); } });
 ipcMain.on('bt-cancel', () => { if (chooser) { const cb = chooser; chooser = null; cb(''); } });
 
-app.whenReady().then(createWindow);
+// One instance only: a second launch focuses the existing window instead of starting another process.
+if (!app.requestSingleInstanceLock()) app.exit(0);
+else {
+	app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
+	app.whenReady().then(createWindow);
+}
+// Nothing runs in the background: when the window is gone the process exits, and if a Bluetooth
+// operation stalls the shutdown, it is forced after 3 s.
 app.on('window-all-closed', () => app.quit());
+app.on('will-quit', () => { setTimeout(() => app.exit(0), 3000).unref(); });
