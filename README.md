@@ -114,7 +114,7 @@ test/selftest.js    self-tests
 
 ## Testing status
 
-The protocol code follows pvvx's reference flasher and `utils/ble_ota.py`. The OTA framing (CRC16, block numbering, end packet), the activation and login constants, and the config byte layouts were checked against both. The firmware validator accepts all 67 images published in pvvx's repo. **The full flow has been tested end-to-end with the built-in simulator, not yet on real hardware.** If you flash a device with it, an issue with how it went (good or bad) is very welcome.
+The protocol code follows pvvx's reference flasher and `utils/ble_ota.py`. The OTA framing (CRC16, block numbering, end packet), the activation and login constants, and the config byte layouts were checked against both. The firmware validator accepts all 67 images published in pvvx's repo. **On real hardware:** an MJWSD05MMC (CN, hardware V2.3) was flashed from pvvx v5.7 to v5.9 successfully with ThermoFlash. Other models have so far only been exercised with the built-in simulator. If you flash one, please open an issue with how it went (good or bad).
 
 ## Credits
 
