@@ -83,6 +83,8 @@ code { font: 12.5px var(--mono); background: var(--raised); border: 1px solid va
 
 /* ---------- device stage ---------- */
 .stage { position: relative; width: 100%; max-width: 280px; aspect-ratio: 1; margin: 4px auto 0; display: grid; place-items: center; }
+.stage > * { grid-area: 1 / 1; }
+.rings { position: absolute; inset: 0; pointer-events: none; }
 .rings i { position: absolute; inset: 24%; border-radius: 50%; border: 1px solid var(--accent); opacity: 0; }
 .stage[data-state="scanning"] .rings i, .stage[data-state="connecting"] .rings i { animation: ping 2.2s cubic-bezier(.2, .6, .3, 1) infinite; }
 .rings i:nth-child(2) { animation-delay: .73s !important; } .rings i:nth-child(3) { animation-delay: 1.46s !important; }
@@ -158,6 +160,9 @@ code { font: 12.5px var(--mono); background: var(--raised); border: 1px solid va
 .btn.ghost { background: transparent; border-color: transparent; color: var(--muted); }
 .btn.ghost:hover:not(:disabled) { background: var(--raised); color: var(--text); border-color: var(--line); }
 .btn.danger:hover:not(:disabled) { color: var(--err); }
+.btn.disconnect { color: var(--muted); }
+.btn.disconnect:hover:not(:disabled) { color: var(--err); border-color: color-mix(in srgb, var(--err) 55%, transparent); background: color-mix(in srgb, var(--err) 9%, var(--raised)); }
+.btn.disconnect:disabled { opacity: .4; }
 .btn.big { height: 44px; width: 100%; font-size: 14.5px; }
 .btn.small { height: 30px; padding: 0 10px; font-size: 12.5px; border-radius: 8px; }
 .btn.busy { pointer-events: none; }

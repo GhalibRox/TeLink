@@ -1,7 +1,7 @@
 {
   "name": "thermoflash",
   "productName": "ThermoFlash",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Modern flasher for Xiaomi / Telink BLE thermometers (custom pvvx firmware over the air)",
   "author": "GhalibRox",
   "license": "MIT",

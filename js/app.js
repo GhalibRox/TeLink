@@ -81,50 +81,71 @@ const lcd = (function () {
 		a: '3,0 17,0 14,4 6,4', b: '20,2 20,17 16,15.5 16,6', c: '20,19 20,34 16,30 16,20.5', d: '3,36 17,36 14,32 6,32',
 		e: '0,19 0,34 4,30 4,20.5', f: '0,2 0,17 4,15.5 4,6', g: '2.5,18 5,16 15,16 17.5,18 15,20 5,20',
 	};
-	function digit(x, y, k) {
+	function digit(x, y, k, parent) {
 		const g = svg('g', { transform: 'translate(' + x + ' ' + y + ') scale(' + k + ')' });
 		const segs = {};
 		for (const n in POLY) { segs[n] = svg('polygon', { points: POLY[n], class: 'seg' }); g.appendChild(segs[n]); }
-		host.appendChild(g);
+		(parent || host).appendChild(g);
 		return ch => { const on = MAP[ch] != null ? MAP[ch] : ''; for (const n in segs) segs[n].classList.toggle('on', on.indexOf(n) >= 0); };
 	}
-	const add = (tag, attrs, text) => { const e = svg(tag, attrs); if (text != null) e.textContent = text; host.appendChild(e); return e; };
+	const add = (tag, attrs, text, parent) => { const e = svg(tag, attrs); if (text != null) e.textContent = text; (parent || host).appendChild(e); return e; };
 	const mono = getComputedStyle(root).getPropertyValue('--mono');
-	const big = [digit(16, 40, 2.05), digit(63, 40, 2.05), digit(118, 40, 2.05)];
-	const dot = add('rect', { x: 107, y: 107, width: 7, height: 7, rx: 1, class: 'seg' });
+	// big area: three digits for numbers, or HH:MM when the clock is the main screen
+	const gNum = add('g', {}), gClk = add('g', {});
+	const big = [digit(16, 40, 2.05, gNum), digit(63, 40, 2.05, gNum), digit(118, 40, 2.05, gNum)];
+	const dot = add('rect', { x: 107, y: 107, width: 7, height: 7, rx: 1, class: 'seg' }, null, gNum);
+	const dot1 = add('rect', { x: 56, y: 107, width: 6, height: 7, rx: 1, class: 'seg' }, null, gNum);
+	const bigClk = [digit(14, 49, 1.55, gClk), digit(50, 49, 1.55, gClk), digit(98, 49, 1.55, gClk), digit(134, 49, 1.55, gClk)];
+	add('path', { d: 'M90 67v.1M90 87v.1', class: 'stroke' }, null, gClk).style.strokeWidth = 5;
 	const unit = add('text', { x: 166, y: 56, class: 'ink' }); unit.style.font = '700 13px ' + mono;
+	const ampm = add('text', { x: 167, y: 78, class: 'ink off' }); ampm.style.font = '700 8px var(--sans)';
 	const face = add('text', { x: 188, y: 24, 'text-anchor': 'end', class: 'ink off' }); face.style.font = '700 14px ' + mono;
 	const wday = add('text', { x: 124, y: 131, class: 'ink off' }); wday.style.font = '600 10px var(--sans)';
 	const k = .6;
 	const date = [digit(14, 141, k), digit(28, 141, k), digit(50, 141, k), digit(64, 141, k)];
 	const slash = add('path', { d: 'M43 162l5-20', class: 'stroke off' });
-	const time = [digit(88, 141, k), digit(102, 141, k), digit(124, 141, k), digit(138, 141, k)];
+	// lower middle: clock, or a number (temperature) when the clock is on the big digits
+	const row = [digit(88, 141, k), digit(102, 141, k), digit(124, 141, k), digit(138, 141, k)];
 	const colon = add('path', { d: 'M119 148v.1M119 157v.1', class: 'stroke off' }); colon.style.strokeWidth = 2.6;
+	const rowDot = add('rect', { x: 134.5, y: 160, width: 2.6, height: 2.6, class: 'seg' });
+	const rowUnit = add('text', { x: 143, y: 138.5, class: 'ink off' }); rowUnit.style.font = '700 7px var(--sans)';
 	const hum = [digit(158, 141, k), digit(172, 141, k)];
-	const pct = add('text', { x: 186.5, y: 163, class: 'ink off' }, '%'); pct.style.font = '700 8px var(--sans)';
+	const pct = add('text', { x: 186.5, y: 163, class: 'ink off' }); pct.style.font = '700 8px var(--sans)';
 	const bt = add('path', { d: 'M16 13l6 5-3 2.6V10.4l3 2.6-6 5', class: 'stroke off' }); bt.style.strokeWidth = 1.3;
 	const batt = add('path', { d: 'M29 12h13v7h-13zM43 14h1.6v3H43z M30.6 13.6h3v3.8h-3z M34.6 13.6h3v3.8h-3z M38.6 13.6h1.8v3.8h-1.8z', 'fill-rule': 'evenodd', class: 'ink off' });
 	const ota = add('text', { x: 15, y: 25, class: 'ink ota-blink' }); ota.style.font = '700 13px ' + mono;
 	const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 	let last = {};
 
+	// o: big, dot, dot1, unit, bigClock, row {text, dot, unit}, small, smallUnit, face, clock, h12, zero, ddmm, noWeekday, bt, batt, ota, blank
 	function set(o) {
 		last = o;
+		host.style.visibility = o.blank ? 'hidden' : '';
+		const now = new Date(), live = !!o.clock;
+		let hr = now.getHours();
+		if (o.h12) hr = hr % 12 || 12;
+		const hh = String(hr).padStart(2, o.zero ? '0' : ' '), mm = String(now.getMinutes()).padStart(2, '0');
+		gNum.style.display = o.bigClock ? 'none' : ''; gClk.style.display = o.bigClock ? '' : 'none';
+		if (o.bigClock) (hh + mm).split('').forEach((c, i) => bigClk[i](c));
 		const b = (o.big || '').padStart(3, ' ').slice(-3);
 		big.forEach((d, i) => d(b[i]));
-		dot.classList.toggle('on', !!o.dot);
-		unit.textContent = o.unit || '';
+		dot.classList.toggle('on', !!o.dot); dot1.classList.toggle('on', !!o.dot1);
+		unit.textContent = o.bigClock ? '' : o.unit || '';
+		ampm.textContent = now.getHours() < 12 ? 'AM' : 'PM'; ampm.classList.toggle('off', !(live && o.h12));
 		const sm = (o.small || '').padStart(2, ' ').slice(-2);
 		hum.forEach((d, i) => d(sm[i]));
-		pct.classList.toggle('off', !o.small);
+		pct.textContent = o.smallUnit || '%'; pct.classList.toggle('off', !o.small);
 		face.textContent = o.face === 'sad' ? '(-_-)' : '(^_^)';
 		face.classList.toggle('off', !o.face);
-		const live = !!o.clock, now = new Date();
-		const ds = live ? String(now.getMonth() + 1).padStart(2, ' ') + String(now.getDate()).padStart(2, '0') : '    ';
-		const ts = live ? String(now.getHours()).padStart(2, ' ') + String(now.getMinutes()).padStart(2, '0') : '    ';
-		date.forEach((d, i) => d(ds[i])); time.forEach((d, i) => d(ts[i]));
-		slash.classList.toggle('off', !live); colon.classList.toggle('off', !live);
-		wday.textContent = DAYS[now.getDay()]; wday.classList.toggle('off', !live);
+		const md = [String(now.getMonth() + 1).padStart(2, ' '), String(now.getDate()).padStart(2, o.ddmm ? ' ' : '0')];
+		const ds = live ? (o.ddmm ? md[1].padStart(2, ' ') + String(now.getMonth() + 1).padStart(2, '0') : md[0] + md[1]) : '    ';
+		date.forEach((d, i) => d(ds[i])); slash.classList.toggle('off', !live);
+		const r = o.row ? (o.row.text || '').padStart(4, ' ').slice(-4) : live ? hh + mm : '    ';
+		row.forEach((d, i) => d(r[i]));
+		colon.classList.toggle('off', !live || !!o.row);
+		rowDot.classList.toggle('on', !!(o.row && o.row.dot));
+		rowUnit.textContent = o.row && o.row.unit || ''; rowUnit.classList.toggle('off', !(o.row && o.row.unit));
+		wday.textContent = DAYS[now.getDay()]; wday.classList.toggle('off', !live || !!o.noWeekday);
 		const icons = !o.ota;
 		bt.classList.toggle('off', !(o.bt && icons)); batt.classList.toggle('off', !(o.batt && icons));
 		bt.style.display = batt.style.display = icons ? '' : 'none';
@@ -134,21 +155,45 @@ const lcd = (function () {
 	return { set };
 })();
 
+// Mirrors lcd() in pvvx's lcd_mjwsd05mmc.c: what each "main screen" mode puts where.
+const x10 = v => { const n = Math.round(v * 10); return { text: String(Math.abs(n) > 999 ? Math.round(v) : n), dot: Math.abs(n) <= 999 }; };
 function showMeasure() {
 	const s = fl.s, m = s.measure;
 	if (ui.flash === 'run') { lcd.set({ big: String(Math.floor(ui.pct * 100)), unit: '%', ota: 'OTA', clock: true }); return; }
 	if (ui.flash === 'done' && !s.connecting && !ui.scanning) { lcd.set({ big: '100', unit: '%', face: 'happy', clock: true }); return; }
 	if (!s.connected) { lcd.set({ big: s.connecting || ui.scanning ? '   ' : '---', small: s.connecting || ui.scanning ? '' : '--', bt: s.connecting }); return; }
-	if (!m || m.temp == null) { lcd.set({ big: '---', small: '--', bt: true, batt: true, unit: '°C', clock: true }); return; }
-	const f = s.cfg && (s.cfg.flg & 16);
-	let t = f ? m.temp * 9 / 5 + 32 : m.temp;
-	let bigS, d = true;
-	const a = Math.abs(t);
-	if (t < 0) { if (a >= 10) { bigS = '-' + Math.round(a); d = false; } else bigS = '-' + Math.round(a * 10).toString().padStart(2, '0'); }
-	else if (a >= 100) { bigS = String(Math.round(a)); d = false; }
-	else bigS = Math.round(a * 10).toString().padStart(2, '0');
-	const h = Math.round(clamp(m.humi, 0, 99));
-	lcd.set({ big: bigS, dot: d, unit: f ? '°F' : '°C', small: String(h), face: (m.temp >= 19 && m.temp <= 27 && m.humi >= 30 && m.humi <= 65) ? 'happy' : 'sad', bt: true, batt: true, clock: true });
+	const c = s.flags.custom ? (ui.cfgWork || s.cfg) : null;
+	const clockHw = s.hwId === 9 || s.hwId === 12;
+	const o = { bt: true, batt: true, clock: true };
+	if (c) {
+		if (c.flg2 & 0x80) { lcd.set({ blank: true }); return; }
+		if (clockHw) {
+			o.h12 = !!(c.flg & 32); o.zero = true;
+			if (c.ver > 0x48) { o.noWeekday = !!(c.temp_offset & 128); o.ddmm = s.hwId === 12 && !!(c.temp_offset & 64); }
+		}
+	}
+	if (!m || m.temp == null) { lcd.set(Object.assign(o, { big: '---', small: '--', unit: '°C' })); return; }
+	const F = !!(c && (c.flg & 16)), tU = F ? '°F' : '°C';
+	const t = F ? m.temp * 9 / 5 + 32 : m.temp;
+	const tBig = () => {
+		const a = Math.abs(t);
+		if (t < 0) return a >= 10 ? { big: '-' + Math.round(a) } : { big: '-' + Math.round(a * 10).toString().padStart(2, '0'), dot: true };
+		if (a >= 100) return { big: String(Math.round(a)) };
+		return { big: Math.round(a * 10).toString().padStart(2, '0'), dot: true };
+	};
+	const comfort = (m.temp >= 19 && m.temp <= 27 && m.humi >= 30 && m.humi <= 65) ? 'happy' : 'sad';
+	o.face = c && !(c.flg & 4) ? null : comfort;
+	const h = String(Math.round(clamp(m.humi, 0, 99)));
+	const mode = c && clockHw ? c.flg2 & 7 : 1;
+	if (mode === 1 || mode === 5) Object.assign(o, tBig(), { unit: tU, small: h });
+	else if (mode === 2) Object.assign(o, { big: Math.round(clamp(m.humi, 0, 99.9) * 10).toString().padStart(2, '0'), dot: true, unit: '%', small: String(Math.round(t)), smallUnit: tU });
+	else if (mode === 3 || mode === 4) {
+		const mv = m.vbat || 0;
+		if (mode === 3) Object.assign(o, { big: String(clamp(Math.round((mv - 2200) / 8), 0, 100)), unit: '%' });
+		else Object.assign(o, { big: String(Math.round(mv / 10)), dot1: true, unit: 'V' });
+		Object.assign(o, { row: Object.assign(x10(t), { unit: tU }), small: h });
+	} else Object.assign(o, { bigClock: true, row: Object.assign(x10(t), { unit: tU }), small: h });
+	lcd.set(o);
 }
 
 /* ---------- log ---------- */
@@ -608,6 +653,7 @@ function buildCfg(c) {
 	const dirty = () => {
 		$('btnCfgSave').disabled = cfgKey(w) === ui.cfgBase;
 		hints.forEach(h => h());
+		showMeasure();
 		if (!$('btnCfgSave').disabled) { $('cfgStatus').textContent = 'Unsaved changes'; $('cfgStatus').className = 'inline-status'; }
 		else if ($('cfgStatus').textContent === 'Unsaved changes') $('cfgStatus').textContent = '';
 	};
