@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/GhalibRox/TeLink/releases/latest"><img alt="Download" src="https://img.shields.io/badge/download-v1.0.1-3d7bfd"></a>
+  <a href="https://github.com/GhalibRox/TeLink/releases/latest"><img alt="Download" src="https://img.shields.io/badge/download-v1.0.2-3d7bfd"></a>
   <img alt="Platform" src="https://img.shields.io/badge/platform-Windows%20%7C%20Chrome%20%7C%20Edge-1c1d22">
   <img alt="License" src="https://img.shields.io/badge/license-MIT-1c1d22">
 </p>
