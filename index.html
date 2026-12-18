@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="dark light">
+<title>ThermoFlash — Xiaomi BLE thermometer flasher</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23ff7a1a'/%3E%3Cpath d='M18 4 9 18h6l-1 10 9-14h-6z' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+
+<header class="top">
+	<div class="brand">
+		<span class="logo" aria-hidden="true">
+			<svg viewBox="0 0 32 32"><rect width="32" height="32" rx="9"/><path d="M18 4 9 18h6l-1 10 9-14h-6z"/></svg>
+		</span>
+		<div>
+			<strong>ThermoFlash</strong>
+			<span>Custom firmware for Xiaomi BLE thermometers</span>
+		</div>
+	</div>
+	<div class="top-right">
+		<span class="pill" id="supportPill"><i class="dot"></i><span>Checking Bluetooth…</span></span>
+		<button class="icon-btn" id="themeBtn" title="Toggle light / dark" aria-label="Toggle theme">
+			<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>
+		</button>
+	</div>
+</header>
+
+<div class="banner" id="unsupported" hidden>
+	<strong>Web Bluetooth is not available here.</strong>
+	Open this page in Chrome, Edge or Opera on desktop or Android, over <code>https://</code> or <code>http://localhost</code>.
+	You can still <a href="?demo">explore the demo</a>.
+</div>
+
+<main class="grid">
+	<aside class="card stage-card">
+		<div class="stage" id="stage" data-state="idle">
+			<div class="rings" aria-hidden="true"><i></i><i></i><i></i></div>
+			<svg class="ring" viewBox="0 0 320 320" aria-hidden="true">
+				<circle class="ring-track" cx="160" cy="160" r="148"/>
+				<circle class="ring-bar" id="ringBar" cx="160" cy="160" r="148" transform="rotate(-90 160 160)"/>
+			</svg>
+			<div class="device">
+				<div class="device-shell">
+					<svg class="lcd" id="lcd" viewBox="0 0 168 132" role="img" aria-label="Device display"></svg>
+				</div>
+				<div class="device-check" aria-hidden="true">
+					<svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="24"/><path d="M15 27l8 8 15-17"/></svg>
+				</div>
+			</div>
+		</div>
+
+		<div class="stage-info">
+			<h2 id="devName">No device connected</h2>
+			<p id="devStatus">Wake your thermometer and press connect.</p>
+		</div>
+
+		<dl class="facts" id="facts"></dl>
+
+		<div class="stage-actions">
+			<button class="btn primary big" id="btnConnect">
+				<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7l10 10-5 5V2l5 5L7 17"/></svg>
+				<span>Connect device</span>
+			</button>
+			<div class="row" id="connRow" hidden>
+				<button class="btn" id="btnReconnect">Reconnect</button>
+				<button class="btn ghost" id="btnDisconnect">Disconnect</button>
+			</div>
+		</div>
+
+		<details class="adv">
+			<summary>Scan options</summary>
+			<label for="prefix">Only show devices whose name starts with</label>
+			<input type="text" id="prefix" placeholder="LYWSD03, ATC, MHO" autocomplete="off" spellcheck="false">
+			<small>Comma separated. Leave empty to list every nearby device.</small>
+		</details>
+	</aside>
+
+	<section class="flow">
+		<div class="card stepper">
+		<article class="step" id="step1" data-status="active">
+			<header class="step-head">
+				<span class="step-num"><b>1</b><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
+				<div class="step-title"><h3>Connect</h3><p id="s1sub">Pick your thermometer from the Bluetooth list.</p></div>
+			</header>
+			<div class="step-wrap"><div class="step-body">
+				<ul class="tips">
+					<li>Bring the device within a metre or two and make sure the battery is fresh.</li>
+					<li>Stock devices show up as <code>LYWSD03MMC</code>, <code>MHO-C401</code>, <code>MJWSD05MMC</code>… — already flashed ones as <code>ATC_xxxxxx</code> or <code>BTH_xxxxxx</code>.</li>
+					<li>If it is paired with Mi Home, close that app first so the device is free to connect.</li>
+				</ul>
+			</div></div>
+		</article>
+
+		<article class="step" id="step2" data-status="locked">
+			<header class="step-head">
+				<span class="step-num"><b>2</b><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
+				<div class="step-title"><h3>Authorize</h3><p id="s2sub">Stock firmware must be unlocked before it accepts an update.</p></div>
+			</header>
+			<div class="step-wrap"><div class="step-body">
+				<div class="note" id="authNote" hidden></div>
+				<p class="muted" id="authIntro">Activation generates a new token and bind key on the device. If you later return to the original firmware you will need to add the device to Mi Home again.</p>
+				<div class="row wrap">
+					<button class="btn primary" id="btnActivate">Activate device</button>
+					<button class="btn" id="btnLogin">Log in with keys</button>
+					<button class="btn ghost" id="btnSkip" hidden>Skip</button>
+					<span class="inline-status" id="authStatus"></span>
+				</div>
+				<div class="keys" id="keys">
+					<label><span>Device ID</span><div class="field"><input id="keyId" type="text" spellcheck="false" autocomplete="off" placeholder="blt.3.xxxxxxxxxxxxx"><button class="copy" data-copy="keyId" title="Copy">Copy</button></div></label>
+					<label><span>Mi token <em>24 hex</em></span><div class="field"><input id="keyToken" type="text" spellcheck="false" autocomplete="off" maxlength="24" placeholder="12 bytes"><button class="copy" data-copy="keyToken" title="Copy">Copy</button></div></label>
+					<label><span>Mi bind key <em>32 hex</em></span><div class="field"><input id="keyBind" type="text" spellcheck="false" autocomplete="off" maxlength="32" placeholder="16 bytes"><button class="copy" data-copy="keyBind" title="Copy">Copy</button></div></label>
+				</div>
+			</div></div>
+		</article>
+
+		<article class="step" id="step3" data-status="locked">
+			<header class="step-head">
+				<span class="step-num"><b>3</b><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
+				<div class="step-title"><h3>Choose firmware</h3><p id="s3sub">Pick a build matched to your hardware, or bring your own file.</p></div>
+			</header>
+			<div class="step-wrap"><div class="step-body">
+				<div class="tiles" id="fwTiles"></div>
+				<label class="drop" id="drop">
+					<input type="file" id="file" accept=".bin,.zigbee">
+					<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M4 16v2.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V16"/></svg>
+					<span><b>Use a local file</b> — drop a <code>.bin</code> or <code>.zigbee</code> here, or click to browse</span>
+				</label>
+				<div class="fw-summary" id="fwSummary" hidden></div>
+			</div></div>
+		</article>
+
+		<article class="step" id="step4" data-status="locked">
+			<header class="step-head">
+				<span class="step-num"><b>4</b><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
+				<div class="step-title"><h3>Flash</h3><p id="s4sub">Takes about a minute. Keep the device close.</p></div>
+			</header>
+			<div class="step-wrap"><div class="step-body">
+				<div class="flash-idle" id="flashIdle">
+					<button class="btn primary big" id="btnFlash">
+						<svg viewBox="0 0 24 24" fill="currentColor"><path d="M13.5 2 5 13.5h5.5L9.5 22 19 10h-5.8z"/></svg>
+						<span>Start flashing</span>
+					</button>
+					<p class="muted">The update is written to a spare flash area and only activated when it verifies, so a dropped connection will not brick the device.</p>
+				</div>
+				<div class="flash-run" id="flashRun" hidden>
+					<div class="flash-top"><strong id="flashPct">0%</strong><span id="flashPhase">Preparing…</span></div>
+					<div class="bar"><i id="barFill"></i></div>
+					<div class="flash-stats">
+						<span id="statBlocks">—</span><span id="statSpeed">—</span><span id="statEta">—</span>
+						<button class="btn ghost small" id="btnAbort">Cancel</button>
+					</div>
+				</div>
+				<div class="flash-result" id="flashResult" hidden></div>
+			</div></div>
+		</article>
+
+		</div>
+
+		<article class="card panel" id="settingsCard" hidden>
+			<header class="panel-head">
+				<div><h3>Device settings</h3><p id="cfgSub">Custom firmware configuration</p></div>
+				<div class="row">
+					<button class="btn small ghost" id="btnCfgReload" title="Read the configuration from the device again">Reload</button>
+					<button class="btn small" id="btnSetTime" title="Set the device clock to this computer's local time">Set clock</button>
+				</div>
+			</header>
+			<form id="cfgForm" class="cfg" autocomplete="off"></form>
+			<footer class="panel-foot">
+				<button class="btn ghost danger" id="btnCfgDefault" type="button">Restore defaults</button>
+				<span class="spacer"></span>
+				<span class="inline-status" id="cfgStatus"></span>
+				<button class="btn primary" id="btnCfgSave" type="button" disabled>Save to device</button>
+			</footer>
+		</article>
+
+		<details class="card panel activity" id="consoleCard">
+			<summary class="panel-head">
+				<div><h3>Activity</h3><p>Everything that happens on the Bluetooth link</p></div>
+				<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+			</summary>
+			<div class="log-tools">
+				<button class="btn small ghost" id="btnCopyLog" type="button">Copy log</button>
+				<button class="btn small ghost" id="btnClearLog" type="button">Clear</button>
+			</div>
+			<div class="log" id="log" role="log" aria-live="polite"><div class="log-empty">Nothing yet — connect a device to get started.</div></div>
+			<form class="cmd" id="cmdForm" hidden>
+				<span>›</span>
+				<input id="cmdInput" type="text" spellcheck="false" autocomplete="off" placeholder="Raw hex command for the custom firmware, e.g. 55">
+				<button class="btn small" type="submit">Send</button>
+			</form>
+		</details>
+	</section>
+</main>
+
+<footer class="foot">
+	Firmware and protocol by <a href="https://github.com/pvvx/ATC_MiThermometer" target="_blank" rel="noopener">pvvx</a> and
+	<a href="https://github.com/atc1441/ATC_MiThermometer" target="_blank" rel="noopener">atc1441</a>.
+	Firmware files are downloaded from their GitHub repositories. Flashing is at your own risk.
+</footer>
+
+<dialog id="modal" class="modal">
+	<form method="dialog">
+		<h3 id="modalTitle"></h3>
+		<p id="modalText"></p>
+		<div class="row end">
+			<button class="btn ghost" value="cancel" id="modalCancel">Cancel</button>
+			<button class="btn primary" value="ok" id="modalOk">OK</button>
+		</div>
+	</form>
+</dialog>
+<dialog id="picker" class="modal picker">
+	<h3>Choose your device</h3>
+	<p>Nearby Bluetooth devices appear here as they are found.</p>
+	<div class="picker-list" id="pickerList"></div>
+	<div class="picker-scan"><i></i>Scanning…</div>
+	<div class="row end"><button class="btn ghost" id="pickerCancel" type="button">Cancel</button></div>
+</dialog>
+<div class="toasts" id="toasts" aria-live="polite"></div>
+<div class="confetti" id="confetti" aria-hidden="true"></div>
+
+<script src="vendor/sjcl.js"></script>
+<script src="js/protocol.js"></script>
+<script src="js/firmware.js"></script>
+<script src="js/demo.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

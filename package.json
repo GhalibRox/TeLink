@@ -1,0 +1,28 @@
+{
+  "name": "thermoflash",
+  "productName": "ThermoFlash",
+  "version": "1.0.0",
+  "description": "Modern flasher for Xiaomi / Telink BLE thermometers (custom pvvx firmware over the air)",
+  "author": "GhalibRox",
+  "license": "MIT",
+  "homepage": "https://github.com/GhalibRox/TeLink",
+  "main": "desktop/main.js",
+  "scripts": {
+    "start": "electron .",
+    "serve": "python -m http.server 8765 --bind 127.0.0.1",
+    "test": "node test/selftest.js",
+    "dist": "electron-builder --win portable"
+  },
+  "devDependencies": {
+    "electron": "^33.2.1",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "io.github.ghalibrox.thermoflash",
+    "productName": "ThermoFlash",
+    "files": ["index.html", "css/**", "js/**", "vendor/**", "desktop/**", "!desktop/capture.js", "assets/icon.png", "LICENSE", "THIRD_PARTY_NOTICES.md"],
+    "directories": { "output": "dist" },
+    "win": { "target": "portable", "icon": "assets/icon.png" },
+    "portable": { "artifactName": "ThermoFlash-${version}-portable.exe" }
+  }
+}
